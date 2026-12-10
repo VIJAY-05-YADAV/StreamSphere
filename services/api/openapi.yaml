@@ -1,0 +1,61 @@
+openapi: 3.0.3
+info:
+  title: StreamSphere API
+  version: 1.0.0
+servers:
+  - url: http://localhost:4000
+paths:
+  /api/health:
+    get:
+      summary: API health
+      responses:
+        '200': {description: Healthy}
+  /api/auth/login:
+    post:
+      summary: Sign in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: {type: string, format: email}
+                password: {type: string, minLength: 8}
+      responses:
+        '200': {description: JWT and user}
+        '401': {description: Invalid credentials}
+  /api/catalog:
+    get:
+      summary: Browse published catalog
+      parameters:
+        - in: query
+          name: q
+          schema: {type: string}
+        - in: query
+          name: category
+          schema: {type: string}
+        - in: query
+          name: page
+          schema: {type: integer}
+      responses:
+        '200': {description: Paginated catalog}
+  /api/playback/{contentId}/authorize:
+    post:
+      summary: Authorize playback and issue short-lived token
+      security: [{bearerAuth: []}]
+      parameters:
+        - in: path
+          name: contentId
+          required: true
+          schema: {type: string}
+      responses:
+        '200': {description: Playback token}
+        '403': {description: Entitlement denied}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

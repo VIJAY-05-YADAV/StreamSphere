@@ -1,0 +1,60 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: streamsphere
+      POSTGRES_PASSWORD: streamsphere_dev
+      POSTGRES_DB: streamsphere
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U streamsphere -d streamsphere"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  api:
+    build: ./services/api
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://streamsphere:streamsphere_dev@postgres:5432/streamsphere?schema=public
+      REDIS_URL: redis://redis:6379
+      RECOMMENDATIONS_URL: http://recommendations:8000
+      UPLOAD_DIR: /app/uploads
+    ports: ["4000:4000"]
+    volumes: [uploads:/app/uploads]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    command: sh -c "npx prisma db push && npm run seed && npm run dev"
+  worker:
+    build: ./services/api
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://streamsphere:streamsphere_dev@postgres:5432/streamsphere?schema=public
+      REDIS_URL: redis://redis:6379
+      UPLOAD_DIR: /app/uploads
+    volumes: [uploads:/app/uploads]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    command: npm run worker
+  recommendations:
+    build: ./services/recommendations
+    ports: ["8000:8000"]
+  web:
+    build: ./apps/web
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:4000/api
+    ports: ["3000:3000"]
+    depends_on: [api]
+volumes:
+  pgdata:
+  uploads:

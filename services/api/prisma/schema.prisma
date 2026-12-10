@@ -1,0 +1,167 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  VIEWER
+  EDITOR
+  MEDIA_OPS
+  SUPPORT
+  ADMIN
+}
+
+enum ContentStatus {
+  DRAFT
+  PROCESSING
+  READY
+  PUBLISHED
+  ARCHIVED
+  FAILED
+}
+
+enum JobStatus {
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELED
+  EXPIRED
+}
+
+model User {
+  id           String            @id @default(cuid())
+  email        String            @unique
+  name         String
+  passwordHash String
+  role         Role              @default(VIEWER)
+  createdAt    DateTime          @default(now())
+  subscription Subscription?
+  progress     WatchProgress[]
+  playlists    Playlist[]
+  sessions     PlaybackSession[]
+}
+
+model Content {
+  id            String           @id @default(cuid())
+  title         String
+  description   String           @default("")
+  category      String
+  genre         String           @default("")
+  year          Int              @default(2025)
+  duration      Int              @default(0)
+  rating        String           @default("TV-14")
+  posterUrl     String           @default("")
+  videoUrl      String           @default("https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4")
+  status        ContentStatus    @default(DRAFT)
+  isPremium     Boolean          @default(false)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  assets        MediaAsset[]
+  progress      WatchProgress[]
+  playlistItems PlaylistItem[]
+  jobs          ProcessingJob[]
+
+  @@index([status, category])
+  @@index([title])
+}
+
+model MediaAsset {
+  id         String   @id @default(cuid())
+  contentId  String
+  content    Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  filename   String
+  mimeType   String
+  size       Int
+  storageKey String
+  createdAt  DateTime @default(now())
+}
+
+model ProcessingJob {
+  id        String    @id @default(cuid())
+  contentId String
+  content   Content   @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  status    JobStatus @default(QUEUED)
+  attempts  Int       @default(0)
+  error     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model Subscription {
+  id        String             @id @default(cuid())
+  userId    String             @unique
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan      String             @default("Basic")
+  status    SubscriptionStatus @default(ACTIVE)
+  startedAt DateTime           @default(now())
+  expiresAt DateTime
+}
+
+model WatchProgress {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contentId String
+  content   Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  seconds   Int      @default(0)
+  completed Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, contentId])
+}
+
+model Playlist {
+  id        String         @id @default(cuid())
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  items     PlaylistItem[]
+  createdAt DateTime       @default(now())
+}
+
+model PlaylistItem {
+  id         String   @id @default(cuid())
+  playlistId String
+  playlist   Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  contentId  String
+  content    Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  addedAt    DateTime @default(now())
+
+  @@unique([playlistId, contentId])
+}
+
+model PlaybackSession {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contentId String
+  tokenHash String
+  deviceId  String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, expiresAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  requestId String
+  createdAt DateTime @default(now())
+}

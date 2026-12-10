@@ -1,0 +1,70 @@
+node_modules
+.next
+.env
+uploads
+coverage
+dist
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Dependencies and generated files
+node_modules/
+.next/
+uploads/
+coverage/
+dist/
+
+# Local backups and reports
+STREAMSPHERE-*-BACKUP-*/
+STREAMSPHERE-AUDIT-*/
+typescript-errors.txt
+*.log
+
+# Local editor files
+.vscode/
+.idea/
+
+# Local audit reports
+STREAMSPHERE-AUDIT-*.txt
+
+# Backup files
+*.bak
+*.before-*
+
+# Public repository safety
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Dependencies and generated files
+node_modules/
+.next/
+uploads/
+coverage/
+dist/
+
+# Local backups and reports
+STREAMSPHERE-*-BACKUP-*/
+STREAMSPHERE-AUDIT-*.txt
+*.bak
+*.before-*
+typescript-errors.txt
+*.log
+
+# Local editor files
+.vscode/
+.idea/
+
+# Python cache files
+__pycache__/
+*.py[cod]
+.pytest_cache/
